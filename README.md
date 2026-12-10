@@ -1,241 +1,109 @@
-# 🎬 IMDb Movie Analysis (2010–2023)  
+# 🎬 Movie Industry Analysis: What Drives Box Office Success?
 
-![Alt text](images/movie.jpg)  
-Unlocking insights from **13 years of IMDb data** to understand trends in genres, ratings, runtimes, and box office performance.  
+![Cinema](images/movie.jpg)
 
----
-
-## 📌 Overview  
-
-Movies shape culture, drive billions in revenue, and influence streaming platforms worldwide.  
-This project analyzes **IMDb movie data (2010–2023)** to answer key business questions:  
-
-- What genres consistently perform well in terms of ratings?  
-- How do runtimes affect audience engagement?  
-- What trends exist in ratings and votes across the years?  
-- Which strategies can filmmakers and streaming platforms adopt to stay competitive?  
-
-The project is designed for **data enthusiasts, production studios, and streaming platforms** to gain **actionable insights** from movie data.  
+A team project (Moringa School, Data Science Phase 2). It combines **IMDb ratings and runtimes** with **Box Office Mojo grosses** to advise a new movie studio on what kinds of film to make.
 
 ---
 
-## 🗂 Repository Structure  
+## 📌 Business problem
 
+A company is launching a film studio and has no track record. It needs to know:
 
-dsc-phase-2-project-v3/
-│── Student.ipynb              # Main analysis notebook  
-│── index.ipynb                # Supporting exploration notebook  
-│── images/                    # Saved plots & charts (PNG format)  
-│   ├── top_genres_rating.png  
-│   ├── runtime_distribution.png  
-│   ├── gross_trend_enhanced.png  
-│   └── ...  
-│── zippedData/                # Dataset folder (IMDb movie data)  
-│── README.md                  # Project documentation  
-│── LICENSE.md                 # License information  
-│── CONTRIBUTING.md             # Contribution guidelines  
+- Which **genres** earn the most at the box office, and which earn the best ratings?
+- Do **runtime** and **IMDb rating** matter for revenue?
+- Is there a **trend over time** in what films earn?
 
+## 🗂 Repository structure
 
+```
+├── index.ipynb               # The full analysis (runs top to bottom)
+├── images/                   # Charts saved by the notebook + section images
+├── zippedData/               # Source data (see "Data" below)
+├── movie_data_erd.jpeg       # Schema of the IMDb database
+├── IMDb_Project_Proposal.pdf # Original project proposal
+├── CONTRIBUTING.md
+└── LICENSE.md
+```
 
-## 💼 Business Understanding  
+## 🎞 Data
 
-The film industry is undergoing a **major shift**:  
+| Source | What it contains | Years |
+|---|---|---|
+| **IMDb** (`im.db`, SQLite) | Titles, genres, runtimes, average rating, vote counts | 2010 onwards |
+| **Box Office Mojo** (`bom.movie_gross.csv.gz`) | Domestic and foreign gross by title | **2010–2018** |
 
-- 🎬 The rise of **streaming platforms** has led to shorter runtimes.  
-- 👥 Audience preferences now vary between **blockbuster franchises** and **critically acclaimed indie films**.  
-- 🎯 Studios need **data-driven decision-making** to reduce risks when greenlighting projects.  
+The two are joined on title and release year (±1 year). This gives **2,712 films** with both ratings and box office figures. Because a film can have up to three genres, the merged table has 6,376 film-genre rows. Film-level statistics and the regression use one row per film.
 
-This project helps stakeholders answer:  
+**Limitations**
+- Box office data stops in **2018**, so revenue findings cover 2010–2018 only.
+- Box Office Mojo has no foreign gross for many smaller films; those are counted as domestic only, which understates their total.
+- There is no **budget** data, so the analysis can't measure profit or return on investment.
 
-- ✅ *What genres bring both critical and commercial success?*  
-- ✅ *What runtime length maximizes engagement?*  
-- ✅ *Are there trends in audience voting behavior post-2020?*  
+## 🔧 Method
 
----
+1. Load the IMDb tables with SQL and clean runtimes, genres and ratings.
+2. Split multi-genre films into one row per genre for genre comparisons.
+3. Merge with Box Office Mojo and compute `total_gross = domestic + foreign`.
+4. Use summary statistics, correlations, a t-test (Action vs Drama gross) and a linear regression (one row per film, so the same film can't be in both the training and test sets).
 
-## 📊 Data Understanding & Analysis  
+## 🔑 Key findings
 
-The dataset spans **2010–2023** and was obtained from IMDb (stored in the `zippedData/` folder).  
+| Finding | Evidence |
+|---|---|
+| **Sci-Fi and Adventure earn the most** | Average gross of \$296M and \$279M per film, against \$38M for Drama |
+| **Action out-earns Drama** | \$171M vs \$38M average gross; t = 12.2, p < 0.001 |
+| **Reach matters more than rating or runtime** | Gross correlates 0.69 with vote count, but only 0.15 with rating and 0.16 with runtime |
+| **No steady trend by year** | Average gross per film moves between about \$61M (2015) and \$105M (2017) with no clear direction (r ≈ 0) |
+| **Best-rated genres aren't the top earners** | Documentary (7.3), News (7.3) and Biography (7.2) rate highest |
+| **Regression** | Runtime, rating, votes and genre explain **57%** of the variation in gross on held-out films (RMSE ≈ \$121M) |
 
-### Key Columns  
-- `movie_id` → Unique identifier  
-- `primary_title` → Movie title  
-- `start_year` → Release year  
-- `runtime_minutes` → Duration of the movie  
-- `genres` → Assigned genres (Drama, Comedy, etc.)  
-- `averagerating` → IMDb average rating  
-- `numvotes` → Number of audience votes  
+> ⚠️ Vote counts build up *after* release, so they show which films reached big audiences rather than predicting success in advance.
 
----
+## 📊 Visualizations
 
-### 🔧 Cleaning & Transformation  
-- Removed **missing and inconsistent runtimes**.  
-- Split multi-genre films to allow analysis by **individual genres**.  
-- Created new temporal features: `year_minus_1` and `year_plus_1`.  
+### Top 10 genres by average IMDb rating
+![Top genres by rating](images/top_genres_rating.png)
 
----
+Documentary, News and Biography lead on ratings. None of the big box office genres make the top 10.
 
-### 📈 Analytical Approach  
-1. **Genre Analysis** → Grouped by genre and computed average ratings.  
-2. **Runtime Distribution** → Identified the **bell-curve shape** (most movies fall between 100–120 minutes).  
-3. **Yearly Trends** → Tracked whether ratings improved or declined over time.  
-4. **Audience Engagement** → Analyzed number of votes **before and after the streaming boom**.  
+### Runtime distribution
+![Runtime distribution](images/runtime_distribution_enhanced.png)
 
+Most films run 75–105 minutes. Among films with box office data, the median gross is highest for 120–150-minute films. That mostly reflects big-budget releases, which tend to run long, rather than runtime itself.
 
+### Average box office gross by year (2010–2018)
+![Gross by year](images/gross_trend_enhanced.png)
 
----
+Year-to-year averages swing with a handful of blockbusters. There is no steady rise.
 
-## 🎞 Dataset  
+### Correlation heatmap
+![Correlation heatmap](images/corr_heatmap_enhanced.png)
 
-![Alt text](images/imdb.jpg)  
+Vote count is the only variable strongly linked to gross.
 
-- **Source:** Extracted from IMDb and curated datasets.  
-- **Timeframe:** **2010–2023**, covering 14 years of global cinema.  
-- **Scope:** Thousands of movies across diverse genres and runtimes.  
+### Predicted vs actual gross
+![Predicted vs actual](images/pred_vs_actual.png)
 
-### 📊 Key Columns Explained
-- `movie_id` → Unique identifier for each film.  
-- `primary_title` → Title of the movie.  
-- `start_year` → Release year (2010–2023).  
-- `runtime_minutes` → Duration of the film.  
-- `genres` → Genre(s) of the film (Drama, Action, Comedy, etc.).  
-- `averagerating` → Average IMDb rating (1–10 scale).  
-- `numvotes` → Number of votes (audience engagement measure).  
-- `year_minus_1` & `year_plus_1` → Useful for analyzing trends before and after release.  
+## 🎯 Recommendations
 
-🔎 **Why this dataset matters**:  
-It provides both **audience-driven metrics** (ratings & votes) and **industry-level traits** (runtime & genres). Together, they let us explore **what audiences love, how trends shift, and where filmmakers should focus their energy**.  
+1. **Lead with Sci-Fi, Adventure and Action** for box office revenue. These genres average 4–8× the gross of Drama.
+2. **Invest in reach.** Marketing and building an audience before release go hand in hand with earnings far more than ratings do.
+3. **Don't treat runtime or ratings as levers on their own.**
+4. **For prestige**, a small slate of Documentary and Biography films earns the best ratings.
 
----
+**Next steps:** add production budgets to measure return on investment, and extend the box office data beyond 2018.
 
-## 🔑 Key Insights  
+## 🚀 How to run
 
-1. **Genres:**  
-   - *Drama* dominates in number of releases, but *Documentary* and *Mystery* consistently achieve higher ratings.  
-   - *Action* and *Adventure* drive massive audience votes, proving strong global appeal.  
+```bash
+git clone https://github.com/Love-Reen/movie-industry-analysis-2010-2023.git
+cd movie-industry-analysis-2010-2023
+pip install pandas numpy matplotlib seaborn scipy scikit-learn
+unzip zippedData/im.db.zip -d zippedData/im.db   # the notebook reads zippedData/im.db/im.db
+jupyter notebook index.ipynb
+```
 
-2. **Runtime:**  
-   - Most films fall between **90–120 minutes**, forming a bell curve distribution.  
-   - Long epics (>180 minutes) are rare but tend to score higher ratings.  
-   - Very short films (<60 min) appeal only to niche groups.  
+## 🛠 Tools
 
-3. **Ratings:**  
-   - Ratings are **normally distributed** around ~6.8.  
-   - Audience expectations remain steady across the decade.  
-
-4. **Votes & Engagement:**  
-   - Blockbuster genres get **millions of votes**, while indie genres score fewer but higher-quality votes.  
-
-5. **Trends Over Time:**  
-   - Post-2015: franchises & sequels dominate.  
-   - 2020 onwards: shorter runtimes, fewer votes → the streaming era impact.  
-
----
-
-## 📊 Visualizations  
-
-![Alt text](images/lightscameraaction.jpg)  
-
-All visualizations are saved in the **`images/` folder**. Below we detail **each chart, why it was chosen, and what it reveals**.  
-
----
-
-### 🎭 Top 10 Genres by Average Rating  
-![Alt text](images/top_genres_rating.png)  
-
-- **What it shows:** The average IMDb ratings (1–10 scale) for the top 10 genres between 2010–2023.  
-- **Why this chart:** A **bar chart** clearly compares categorical data (genres). Using horizontal bars ensures longer genre names are readable.  
-- **Insights:**  
-  - *Documentary* films often lead in ratings despite fewer releases.  
-  - *Drama* remains strong but shows mixed audience reception due to high volume.  
-  - *Comedy* and *Action* lag slightly in ratings but dominate mainstream appeal.  
-
----
-
-
-### ⭐ Ratings Distribution  
- 
-![Alt text](images/distribution by runtime(minute).png)  
-
-- **What it shows:** Histogram of IMDb ratings across all films.  
-- **Why this chart:** Ratings are continuous and audience-driven — a histogram reveals whether movies tend to score high or low.  
-- **Insights:**  
-  - Ratings form a near-normal distribution centered at **6.8**.  
-  - Very few films are rated below 4 or above 9 → audiences cluster around the middle.  
-  - This indicates **consistent audience standards** across years.  
-
----
-
-### 📈 Ratings Trend Over Time (2010–2023)  
-![Alt text](images/gross_trend_enhanced.png)  
-
-- **What it shows:** Yearly average IMDb rating.  
-- **Why this chart:** A **line chart** captures temporal changes and long-term trends.  
-- **Insights:**  
-  - Ratings are stable, hovering between **6.5–7.0**.  
-  - Peaks appear in standout years due to major blockbusters or award-winning films.  
-  - No dramatic decline despite the rise of streaming, meaning quality perception remains stable.  
-
----
-
-### 🎥 Votes Distribution by Genre  
-![Alt text](images/corr_heatmap_enhanced.png)
-
-
-- **What it shows:** Average number of audience votes for each genre.  
-- **Why this chart:** A **bar chart** highlights the difference in engagement between genres.  
-- **Insights:**  
-  - *Action, Adventure, Sci-Fi* films attract the most votes — mass-market favorites.  
-  - *Documentary* and *Biography* earn fewer votes but higher **rating-per-vote**, showing **quality over quantity**.  
-  - Studios should balance between **audience reach** (votes) and **critical acclaim** (ratings).  
-
----
-
-## 🛠 Technologies Used  
-
-- **Python** 🐍  
-- **Pandas** – Data cleaning & manipulation  
-- **NumPy** – Numerical computations  
-- **Matplotlib** – Static visualizations  
-- **Seaborn** – Stylish, statistical plots  
-- **Jupyter Notebook** – Interactive workflow  
-
----
-
-## 🎯 Recommendations  
-
-Based on the findings, here are **data-driven suggestions** for filmmakers, studios, and streaming platforms:  
-
-### 1. ⏳ Optimize Runtime (100–120 min)  
-**Why:** This aligns with the **natural bell curve** of runtimes and matches audience attention spans.  
-
----
-
-### 2. 🎭 Diversify Genre Portfolio  
-**Why:**  
-- *Drama* ensures consistent volume of releases.  
-- *Documentary* & *Mystery* bring **critical acclaim**.  
-- A balanced strategy ensures both **box office success** and **award recognition**.  
-
----
-
-### 3. 📺 Leverage Streaming Trends  
-**Why:** Post-2020, films are generally **shorter with fewer votes** → tailor streaming content to **niche but loyal audiences**.  
-
----
-
-### 4. 🌟 Prioritize Quality over Quantity  
-**Why:** Ratings have remained stable across years, meaning audiences value **execution and originality** more than the sheer number of releases.  
-
----
-
-### 5. 📊 Use Data-Driven Greenlighting  
-**Why:** Genres with **high ratings** and runtimes within the sweet spot are **safer investments** for production.  
-
-
-## 🚀 How to Run the Project  
-
-1. Clone this repository:  
-   ```bash
-   [https://github.com/Love-Reen/Movie-Industry-Analysis-2010-2023.git]
-   cd Movie-Industry-Analysis-2010-2023
+Python · pandas · NumPy · SQLite · Matplotlib · Seaborn · SciPy · scikit-learn · Jupyter

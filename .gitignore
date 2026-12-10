@@ -1,2 +1,4 @@
 zippedData/im.db
 *.db
+
+.ipynb_checkpoints/
